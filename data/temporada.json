@@ -318,7 +318,7 @@
       "nombre": "Ayuntamiento de Alonsotegi",
       "logo": "img/patrocinadores/alonsotegi.png",
       "enlace": "https://www.alonsotegi.eus/",
-      "destacado": false
+      "destacado": true
     },
     {
       "nombre": "BitBat - Patrocinador destacado",
@@ -367,6 +367,6 @@
       "logo": "img/patrocinadores/EAJ-PNV.png",
       "enlace": "https://www.facebook.com/eajpnvalonsotegi/",
       "destacado": false
-    }    
+    }
   ]
 }
