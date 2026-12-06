@@ -31,6 +31,9 @@
     .btn-light:disabled { opacity: .35; cursor: not-allowed; }
     .btn-green { background: #43d026; color: #fff; }
     .btn-green:hover { background: #3d812f; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-amber { background: #fbbf24; color: #000; }
+    .btn-amber:hover { background: #f59e0b; }
     .tag { display: inline-block; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 4px; margin-bottom: 0.25rem; }
     .tag-es { background: #E50914; color: #fff; }
     .tag-eu { background: #1F2937; color: #fff; }
@@ -48,9 +51,11 @@
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <span id="dirtyBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-400 text-black">● Cambios sin descargar</span>
+        <span id="dirtyBadge" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-400 text-black">● Cambios sin guardar</span>
+        <button id="btnConnect" type="button" class="btn btn-ghost">🔑 Conectar con GitHub</button>
         <button id="btnOpen" type="button" class="btn btn-ghost">📂 Abrir fichero…</button>
-        <button id="btnDownload" type="button" class="btn btn-green" disabled>⬇ Descargar temporada.json</button>
+        <button id="btnDownload" type="button" class="btn btn-ghost" disabled title="Descarga una copia del JSON a tu ordenador">⬇ Descargar copia</button>
+        <button id="btnSave" type="button" class="btn btn-green" disabled>☁ Guardar en GitHub</button>
       </div>
     </div>
   </header>
@@ -63,7 +68,7 @@
     <!-- Pantalla inicial / carga manual -->
     <section id="welcome" class="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center">
       <div class="font-display text-3xl mb-2">CARGANDO DATOS…</div>
-      <p id="welcomeMsg" class="text-sm text-slate-600 max-w-xl mx-auto mb-4">Buscando data/temporada.json…</p>
+      <p id="welcomeMsg" class="text-sm text-slate-600 max-w-xl mx-auto mb-4">Leyendo data/temporada.json desde GitHub…</p>
       <button id="btnOpen2" type="button" class="btn btn-primary hidden">📂 Seleccionar temporada.json</button>
       <p class="text-xs text-slate-400 mt-3">También puedes arrastrar el fichero y soltarlo en esta página.</p>
     </section>
@@ -74,9 +79,58 @@
     </section>
   </main>
 
+  <!-- Conexión con GitHub -->
+  <div id="ghModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-start justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="ghModalTitle">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl p-6 my-6">
+      <div id="ghModalTitle" class="font-display text-3xl mb-1">CONEXIÓN CON GITHUB</div>
+      <p class="text-sm text-slate-600 mb-3">Para guardar los cambios directamente en <b id="ghRepoLabel"></b> hace falta un <i>token</i> de acceso. Se crea una sola vez:</p>
+      <ol class="list-decimal ml-5 text-sm text-slate-700 space-y-1 mb-4">
+        <li>Entra en GitHub con la cuenta del club y abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" class="text-[#E50914] underline font-semibold">github.com/settings/personal-access-tokens/new</a>.</li>
+        <li><b>Token name:</b> «Editor web Larrobeltz». <b>Expiration:</b> la que prefieras (habrá que renovarlo cuando caduque).</li>
+        <li><b>Repository access:</b> «Only select repositories» y elige <code class="bg-slate-100 px-1 rounded" id="ghRepoCode"></code>.</li>
+        <li><b>Permissions:</b> pulsa «Add permissions», marca <b>Contents</b> (puedes buscarlo escribiendo su nombre) y, en la lista que aparece, cambia su acceso de «Read-only» a <b>«Read and write»</b>.</li>
+        <li>Pulsa <b>Generate token</b>, copia el token (empieza por <code class="bg-slate-100 px-1 rounded">github_pat_</code>) y pégalo aquí.</li>
+      </ol>
+      <label class="block mb-2"><span class="lbl">Token</span>
+        <input id="ghToken" type="password" class="fld" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+      <label class="flex items-center gap-2 text-sm mb-3">
+        <input id="ghRemember" type="checkbox" checked class="accent-[#E50914]"> Recordar en este navegador <span class="hint">(solo en un ordenador de confianza)</span>
+      </label>
+      <div id="ghModalMsg" class="hidden text-sm rounded-lg px-3 py-2 mb-3"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button id="ghForget" type="button" class="btn btn-light">Olvidar token</button>
+        <div class="flex gap-2">
+          <button id="ghCancel" type="button" class="btn btn-light">Cerrar</button>
+          <button id="ghSaveToken" type="button" class="btn btn-primary">Probar y guardar</button>
+        </div>
+      </div>
+      <p class="text-[11px] text-slate-400 mt-3">El token solo se envía a api.github.com. Es una llave de escritura del repositorio: no la compartas.</p>
+    </div>
+  </div>
+
+  <!-- Confirmar publicación -->
+  <div id="saveModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-start justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 my-6">
+      <div id="saveModalTitle" class="font-display text-3xl mb-1">PUBLICAR CAMBIOS</div>
+      <p class="text-sm text-slate-600 mb-3">Se guardarán en <b id="saveRepoLabel"></b> y la web se actualizará en uno o dos minutos.</p>
+      <div id="saveNotice" class="hidden text-xs rounded-lg px-3 py-2 mb-3 bg-amber-50 border border-amber-300 text-amber-900"></div>
+      <label class="block mb-3"><span class="lbl">Descripción del cambio <span class="hint">· queda en el historial de GitHub</span></span>
+        <input id="saveMsg" type="text" class="fld" maxlength="200"></label>
+      <div class="flex justify-end gap-2">
+        <button id="saveCancel" type="button" class="btn btn-light">Cancelar</button>
+        <button id="saveConfirm" type="button" class="btn btn-green">☁ Guardar y publicar</button>
+      </div>
+    </div>
+  </div>
+
 <script>
 (() => {
-  const DATA_URL = 'data/temporada.json';
+  const DATA_URL = 'data/temporada.json';   // copia publicada en la web (solo se usa como respaldo)
+
+  // Repositorio de GitHub donde se guardan los datos
+  const GH = { owner: 'larrobeltz', repo: 'web', branch: 'main', path: 'data/temporada.json' };
+  const TOKEN_KEY = 'larrobeltz_editor_gh_token';
+  const MAX_UPLOAD = 10 * 1024 * 1024; // 10 MB
   const DAYS = [['lunes', 'Lunes'], ['martes', 'Martes'], ['miercoles', 'Miércoles'], ['jueves', 'Jueves'], ['viernes', 'Viernes']];
   // Acciones disponibles al pulsar un documento (se guardan tal cual en el JSON)
   const ACCIONES = ['Descargar', 'Rellenar'];
@@ -85,6 +139,9 @@
   let model = null;
   let tab = 'general';
   let dirty = false;
+  let ghSha = null;        // versión del JSON en GitHub que estamos editando (para detectar conflictos)
+  let source = null;       // 'github' | 'pages' | 'file'
+  const previewCache = {}; // ruta subida -> URL local, para ver el logo antes de que se publique la web
 
   const $ = id => document.getElementById(id);
   const pane = $('pane'), tabsEl = $('tabs'), bannerEl = $('banner');
@@ -280,11 +337,10 @@
         ${note(`<div class="font-bold text-slate-800 mb-1">Cómo usar este editor</div>
           <ol class="list-decimal ml-5 space-y-1">
             <li>Edita las pestañas <b>Equipos</b>, <b>Horarios</b>, <b>Cuotas</b> y <b>Documentos</b>.</li>
-            <li>Pulsa <b>Descargar temporada.json</b> (arriba a la derecha).</li>
-            <li>Sube el fichero descargado a la carpeta <code class="bg-slate-100 px-1 rounded">data/</code> del servidor, sustituyendo el anterior.</li>
-            <li>Recarga la web (si no ves los cambios, pulsa Ctrl + F5).</li>
+            <li>Pulsa <b>Guardar en GitHub</b> (arriba a la derecha) y confirma. La primera vez te pedirá conectar el editor con GitHub.</li>
+            <li>Espera uno o dos minutos a que GitHub publique la web y recárgala (si no ves los cambios, pulsa Ctrl + F5).</li>
           </ol>
-          <p class="mt-2 text-xs text-slate-500">Los cambios no se guardan en el servidor desde aquí: solo se descargan. Si cierras la pestaña sin descargar, se pierden.</p>
+          <p class="mt-2 text-xs text-slate-500">Cada guardado queda registrado en el historial de GitHub, desde donde se puede deshacer. Con <b>Descargar copia</b> puedes guardar además una copia en tu ordenador. Si cierras la pestaña sin guardar, los cambios se pierden.</p>
           <p class="mt-1 text-xs text-slate-500">En los campos con <span class="tag tag-es">ES</span> y <span class="tag tag-eu">EU</span>, si dejas el euskera vacío la web usará el texto en castellano.</p>`)}`;
     },
 
@@ -356,12 +412,15 @@
       const cards = model.documentos.map((d, i) => card('documentos', i, n, d.titulo.es || 'Nuevo documento', `
         <div class="grid md:grid-cols-4 gap-4 mb-4">
           ${selectField('Acción al pulsar', `documentos.${i}.accion`, d.accion, ACCIONES, { hint: 'descargar o rellenar' })}
-          ${field('Archivo o enlace (URL)', `documentos.${i}.archivo`, d.archivo, { cls: 'md:col-span-2', hint: 'docs/inscripcion.pdf o https://forms.gle/…', placeholder: 'docs/archivo.pdf  ·  https://…' })}
+          <div class="md:col-span-2">
+            ${field('Archivo o enlace (URL)', `documentos.${i}.archivo`, d.archivo, { hint: 'docs/inscripcion.pdf o https://forms.gle/…', placeholder: 'docs/archivo.pdf  ·  https://…' })}
+            <button type="button" class="btn btn-light mt-2" data-action="upload" data-target="documentos.${i}.archivo" data-folder="docs" data-accept=".pdf,.doc,.docx,.odt,.xls,.xlsx,.ods,.ppt,.pptx,image/*">📎 Subir un archivo desde mi ordenador…</button>
+          </div>
           ${field('Etiqueta', `documentos.${i}.tipo`, d.tipo, { hint: 'PDF, DOC, FORM…' })}
         </div>
         ${biField('Título', `documentos.${i}.titulo`, d.titulo)}
         ${biField('Descripción', `documentos.${i}.descripcion`, d.descripcion, { area: true, rows: 2 })}`)).join('');
-      return `${note('Con la acción <b>Descargar</b>, sube el archivo a la carpeta <code class="bg-slate-100 px-1 rounded">docs/</code> del servidor y escribe su ruta. Con <b>Rellenar</b>, escribe la URL del formulario. Este editor solo guarda la ruta o el enlace.')}${cards}${addBtn('documentos', 'Añadir documento')}`;
+      return `${note('Con la acción <b>Descargar</b>, usa «Subir un archivo» (se guarda en la carpeta <code class="bg-slate-100 px-1 rounded">docs/</code> de GitHub) o escribe su ruta. Con <b>Rellenar</b>, escribe la URL del formulario.')}${cards}${addBtn('documentos', 'Añadir documento')}`;
     },
 
     patrocinadores() {
@@ -373,9 +432,12 @@
         </div>
         <div class="grid md:grid-cols-[1fr_auto] gap-4 items-end mb-4">
           ${field('Logo (ruta del archivo)', `patrocinadores.${i}.logo`, p.logo, { hint: 'p. ej. img/patrocinadores/ejemplo.png', placeholder: 'img/patrocinadores/ejemplo.png' })}
-          <div class="h-12 min-w-[8rem] flex items-center justify-center border border-dashed border-slate-300 rounded-lg bg-slate-50 px-3">
-            <img data-preview="patrocinadores.${i}.logo" ${p.logo ? `src="${esc(p.logo)}"` : ''} alt="" class="max-h-10 max-w-[10rem] object-contain"
-              style="visibility:${p.logo ? 'visible' : 'hidden'}" onload="this.style.visibility='visible'" onerror="this.style.visibility='hidden'">
+          <div class="flex items-center gap-2">
+            <button type="button" class="btn btn-light h-12" data-action="upload" data-target="patrocinadores.${i}.logo" data-folder="img/patrocinadores" data-accept="image/*">📎 Subir logo…</button>
+            <div class="h-12 min-w-[8rem] flex items-center justify-center border border-dashed border-slate-300 rounded-lg bg-slate-50 px-3">
+              <img data-preview="patrocinadores.${i}.logo" ${p.logo ? `src="${esc(previewCache[p.logo] || p.logo)}"` : ''} alt="" class="max-h-10 max-w-[10rem] object-contain"
+                style="visibility:${p.logo ? 'visible' : 'hidden'}" onload="this.style.visibility='visible'" onerror="this.style.visibility='hidden'">
+            </div>
           </div>
         </div>
         <label class="flex items-center gap-2 text-sm font-semibold cursor-pointer">
@@ -384,7 +446,7 @@
         </label>`)).join('');
       return `${note(`Los patrocinadores <b>destacados</b> se muestran primero, más grandes y a todo color; el resto, en una fila más pequeña y en gris. El orden de cada grupo es el de esta lista.
         Si no hay logo (o no carga) se muestra el nombre. Si la lista queda vacía, la franja no aparece en la web.
-        Sube los logos a la carpeta <code class="bg-slate-100 px-1 rounded">img/patrocinadores/</code> del servidor (mejor PNG o SVG con fondo transparente); este editor solo guarda la ruta.`)}
+        Usa «Subir logo» para guardar la imagen en <code class="bg-slate-100 px-1 rounded">img/patrocinadores/</code> de GitHub (mejor PNG o SVG con fondo transparente), o escribe la ruta de un logo que ya esté subido.`)}
         ${cards}${addBtn('patrocinadores', 'Añadir patrocinador')}`;
     }
   };
@@ -473,6 +535,7 @@
     const b = e.target.closest('[data-action]');
     if (!b) return;
     const { action, list } = b.dataset, i = +b.dataset.i;
+    if (action === 'upload') { handleUploadClick(b); return; }
     const arr = getPath(model, list);
     if (action === 'add') {
       const item = factories[list]();
@@ -495,12 +558,108 @@
     if (action === 'add') window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
   });
 
-  // ---------- carga y descarga ----------
-  function showEditor(data) {
+  // ---------- GitHub: acceso, token y utilidades ----------
+  const store = {
+    get() { try { return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || ''; } catch (_) { return ''; } },
+    set(t, remember) {
+      try { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY);
+        (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, t); } catch (_) { /* almacenamiento bloqueado */ }
+    },
+    clear() { try { localStorage.removeItem(TOKEN_KEY); sessionStorage.removeItem(TOKEN_KEY); } catch (_) {} }
+  };
+  const getToken = () => store.get();
+
+  const repoLabel = `${GH.owner}/${GH.repo} (rama ${GH.branch})`;
+  const encPath = p => p.split('/').map(encodeURIComponent).join('/');
+  const contentsUrl = p => `/repos/${GH.owner}/${GH.repo}/contents/${encPath(p)}`;
+
+  // Llamada a la API de GitHub; cache:'no-store' evita leer una versión antigua (y su sha) de la caché del navegador
+  async function gh(method, url, body, useToken = true) {
+    const headers = { 'Accept': 'application/vnd.github+json' };
+    const t = useToken ? getToken() : '';
+    if (t) headers['Authorization'] = 'Bearer ' + t;
+    if (body) headers['Content-Type'] = 'application/json';
+    const res = await fetch('https://api.github.com' + url, { method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
+    let json = null; try { json = await res.json(); } catch (_) { /* sin cuerpo */ }
+    if (!res.ok) {
+      const err = new Error((json && json.message) || ('HTTP ' + res.status));
+      err.status = res.status; throw err;
+    }
+    return json;
+  }
+
+  const utf8ToB64 = text => {
+    const bytes = new TextEncoder().encode(text); let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  };
+  const b64ToUtf8 = b64 => {
+    const bin = atob(String(b64).replace(/\s/g, ''));
+    return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+  };
+  const fileToB64 = file => new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] || '');
+    r.onerror = () => reject(r.error || new Error('No se pudo leer el archivo'));
+    r.readAsDataURL(file);
+  });
+
+  function ghErrorText(e) {
+    const detail = e && e.message ? ` (GitHub dice: ${e.message})` : '';
+    if (e.status === 401) return 'El token no es válido o ha caducado. Pulsa «Conectar con GitHub» y crea uno nuevo.';
+    if (e.status === 403 || e.status === 404) return 'GitHub ha rechazado la operación: el token no tiene permiso de escritura (Contents: Read and write) sobre ' + GH.owner + '/' + GH.repo + ', o ha caducado.' + detail;
+    if (e.status === 409 || e.status === 422) return 'El fichero ha cambiado en GitHub desde que lo abriste, así que no se ha guardado para no pisar esos cambios. Usa «Descargar copia» para conservar lo que has editado y recarga la página.' + detail;
+    if (e.status === undefined) return 'No hay conexión con GitHub: ' + (e.message || e);
+    return (e.message || String(e));
+  }
+
+  // ---------- ventana de conexión ----------
+  function updateConnectButton() {
+    const b = $('btnConnect'), ok = !!getToken();
+    b.textContent = ok ? '🔑 GitHub conectado' : '🔑 Conectar con GitHub';
+    b.className = 'btn ' + (ok ? 'btn-ghost' : 'btn-amber');
+  }
+  function modalMsg(type, text) {
+    const el = $('ghModalMsg');
+    el.className = 'text-sm rounded-lg px-3 py-2 mb-3 border ' + ({ ok: 'bg-green-50 border-green-300 text-green-900', error: 'bg-red-50 border-red-300 text-red-900', info: 'bg-sky-50 border-sky-300 text-sky-900' }[type]);
+    el.textContent = text;
+  }
+  function openConnect(info) {
+    $('ghRepoLabel').textContent = repoLabel; $('ghRepoCode').textContent = GH.owner + '/' + GH.repo;
+    $('ghToken').value = ''; $('ghModalMsg').className = 'hidden';
+    if (getToken()) modalMsg('ok', 'Ya hay un token guardado en este navegador. Puedes sustituirlo pegando otro.');
+    if (info) modalMsg('info', info);
+    $('ghModal').classList.remove('hidden');
+    setTimeout(() => $('ghToken').focus(), 0);
+  }
+  const closeConnect = () => $('ghModal').classList.add('hidden');
+
+  async function testAndSaveToken() {
+    const t = $('ghToken').value.trim();
+    if (!t) { modalMsg('error', 'Pega primero el token.'); return; }
+    const btn = $('ghSaveToken'); btn.disabled = true; btn.textContent = 'Comprobando…';
+    try {
+      const headers = { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + t };
+      const res = await fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/${encPath(GH.path)}?ref=${encodeURIComponent(GH.branch)}`, { headers, cache: 'no-store' });
+      if (res.status === 401) throw new Error('El token no es válido o ha caducado.');
+      if (res.status === 404 || res.status === 403) throw new Error('El token no tiene acceso a ' + GH.owner + '/' + GH.repo + '. Revisa que el repositorio seleccionado al crearlo sea ese.');
+      if (!res.ok) throw new Error('GitHub respondió HTTP ' + res.status);
+      store.set(t, $('ghRemember').checked);
+      updateConnectButton();
+      modalMsg('ok', 'Token comprobado y guardado. Podrás saber si tiene permiso de escritura al guardar por primera vez.');
+      setTimeout(closeConnect, 900);
+    } catch (e) {
+      modalMsg('error', e.message || String(e));
+    } finally { btn.disabled = false; btn.textContent = 'Probar y guardar'; }
+  }
+
+  // ---------- carga ----------
+  function showEditor(data, src) {
     model = normalize(data);
+    source = src || 'file'; if (source !== 'github') ghSha = null;
     $('welcome').classList.add('hidden');
     $('editor').classList.remove('hidden');
-    $('btnDownload').disabled = false;
+    $('btnDownload').disabled = false; $('btnSave').disabled = false;
     tab = 'general';
     bannerEl.innerHTML = '';
     markClean();
@@ -515,26 +674,168 @@
 
   async function loadFile(file) {
     if (!file) return;
-    if (dirty && !confirm('Tienes cambios sin descargar que se perderán. ¿Abrir otro fichero?')) return;
+    if (dirty && !confirm('Tienes cambios sin guardar que se perderán. ¿Abrir otro fichero?')) return;
     try {
       const data = JSON.parse(await file.text());
       if (!isObj(data)) throw new Error('el contenido no es un objeto JSON');
-      showEditor(data);
+      showEditor(data, 'file');
+      banner('warn', 'Has abierto un fichero de tu ordenador. Si pulsas «Guardar en GitHub» se sobrescribirá el JSON de GitHub con este contenido.');
     } catch (err) {
       banner('error', 'No se ha podido abrir el fichero: no es un JSON válido.', [String(err.message || err)]);
     }
   }
 
+  async function loadFromGitHub(useToken = true) {
+    const j = await gh('GET', contentsUrl(GH.path) + '?ref=' + encodeURIComponent(GH.branch), null, useToken);
+    if (!j || !j.content) throw new Error('GitHub no devolvió el contenido del fichero');
+    const data = JSON.parse(b64ToUtf8(j.content));
+    if (!isObj(data)) throw new Error('el contenido no es un objeto JSON');
+    return { data, sha: j.sha };
+  }
+
   async function autoLoad() {
+    let notice = null;
+    try {
+      let r;
+      try { r = await loadFromGitHub(true); }
+      catch (e) {
+        if (e.status === 401 && getToken()) {   // token caducado: se lee igualmente (el repo es público) y se avisa
+          notice = ['warn', 'El token guardado ya no es válido (¿ha caducado?). Puedes leer los datos, pero para guardar tendrás que conectar de nuevo.'];
+          store.clear(); updateConnectButton();
+          r = await loadFromGitHub(false);
+        } else throw e;
+      }
+      showEditor(r.data, 'github'); ghSha = r.sha;
+      if (notice) banner(notice[0], notice[1]);
+      return;
+    } catch (err) {
+      console.warn('No se pudo leer de la API de GitHub:', err);
+    }
     try {
       const res = await fetch(DATA_URL, { cache: 'no-cache' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      showEditor(await res.json());
+      showEditor(await res.json(), 'pages');
+      banner('warn', 'No se ha podido leer de GitHub, así que se muestra la copia publicada en la web. Puedes editar, pero antes de guardar comprueba que sea la versión más reciente.');
     } catch (err) {
-      showWelcomeManual('No se ha podido cargar ' + DATA_URL + ' automáticamente (es normal si has abierto esta página con doble clic). Selecciona el fichero temporada.json de tu ordenador.');
+      showWelcomeManual('No se ha podido cargar ' + GH.path + ' ni desde GitHub ni desde la web (es normal si has abierto esta página con doble clic y sin conexión). Selecciona el fichero temporada.json de tu ordenador.');
     }
   }
 
+  // ---------- guardado en GitHub ----------
+  function requestSave() {
+    if (!model) return;
+    const { errors, warnings } = validate();
+    if (errors.length) {
+      banner('error', 'Hay errores que debes corregir antes de guardar:', errors);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (!getToken()) { openConnect('Antes de guardar hay que conectar el editor con GitHub (solo se hace una vez).'); return; }
+    $('saveRepoLabel').textContent = `${GH.path} en ${repoLabel}`;
+    $('saveMsg').value = 'Actualizar datos de la web (editor)';
+    const notes = [];
+    if (source !== 'github') notes.push('Estos datos no se han leído de GitHub en esta sesión: se sobrescribirá lo que haya ahora en GitHub.');
+    warnings.forEach(w => notes.push('Aviso: ' + w));
+    const n = $('saveNotice');
+    n.innerHTML = notes.map(x => `<div>· ${esc(x)}</div>`).join('');
+    n.classList.toggle('hidden', !notes.length);
+    $('saveModal').classList.remove('hidden');
+    setTimeout(() => $('saveMsg').focus(), 0);
+  }
+  const closeSave = () => $('saveModal').classList.add('hidden');
+
+  async function saveToGitHub(message) {
+    const text = JSON.stringify(exportData(), null, 2) + '\n';
+    let sha = ghSha;
+    if (!sha) {   // origen distinto de GitHub: se consulta la versión actual para poder sobrescribirla
+      try { sha = (await gh('GET', contentsUrl(GH.path) + '?ref=' + encodeURIComponent(GH.branch))).sha; }
+      catch (e) { if (e.status !== 404) throw e; }
+    }
+    const body = { message, content: utf8ToB64(text), branch: GH.branch };
+    if (sha) body.sha = sha;
+    const res = await gh('PUT', contentsUrl(GH.path), body);
+    ghSha = res.content.sha; source = 'github';
+    markClean();
+    return res;
+  }
+
+  async function confirmSave() {
+    const btn = $('saveConfirm'); btn.disabled = true; btn.textContent = 'Guardando…';
+    const message = $('saveMsg').value.trim() || 'Actualizar datos de la web (editor)';
+    try {
+      const res = await saveToGitHub(message);
+      closeSave();
+      const url = res.commit && res.commit.html_url;
+      banner('ok', '✔ Guardado en GitHub. La web se actualizará en uno o dos minutos' +
+        (url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="underline">ver el cambio</a>` : '') + '.');
+    } catch (e) {
+      closeSave();
+      console.error('Error al guardar en GitHub:', e);
+      banner('error', 'No se ha guardado.', [ghErrorText(e)]);
+      if (e.status === 401) updateConnectButton();
+    } finally {
+      btn.disabled = false; btn.textContent = '☁ Guardar y publicar';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  // ---------- subida de logos y documentos ----------
+  const safeName = n => {
+    const m = String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/-+\./g, '.').replace(/^[-.]+|[-.]+$/g, '');
+    return m || 'archivo';
+  };
+
+  async function uploadAsset(file, folder) {
+    if (!getToken()) { openConnect('Para subir archivos hay que conectar el editor con GitHub (solo se hace una vez).'); return null; }
+    if (file.size > MAX_UPLOAD) throw Object.assign(new Error('El archivo pesa más de 10 MB; redúcelo antes de subirlo.'), { local: true });
+    const path = `${folder}/${safeName(file.name)}`;
+    let sha;
+    try { sha = (await gh('GET', contentsUrl(path) + '?ref=' + encodeURIComponent(GH.branch))).sha; }
+    catch (e) { if (e.status !== 404) throw e; }
+    if (sha && !confirm(`Ya existe «${path}» en GitHub. ¿Quieres reemplazarlo por este archivo?`)) return null;
+    const body = { message: `Subir ${path} (editor web)`, content: await fileToB64(file), branch: GH.branch };
+    if (sha) body.sha = sha;
+    await gh('PUT', contentsUrl(path), body);
+    return path;
+  }
+
+  // Aplica el resultado de una subida al campo correspondiente
+  function applyUpload(target, path, file) {
+    setPath(model, target, path);
+    if (file && /^image\//.test(file.type) && window.URL && URL.createObjectURL) previewCache[path] = URL.createObjectURL(file);
+    let extra = '';
+    const m = target.match(/^documentos\.(\d+)\.archivo$/);
+    if (m) {
+      const d = model.documentos[+m[1]], ext = (path.split('.').pop() || '').toLowerCase();
+      if (d.accion.trim().toLowerCase() === 'rellenar') { d.accion = ACCIONES[0]; extra += ' Acción cambiada a «Descargar».'; }
+      if (!d.tipo.trim() || d.tipo.trim().toUpperCase() === 'FORM') {
+        const t = { pdf: 'PDF', doc: 'DOC', docx: 'DOC', odt: 'DOC', xls: 'XLS', xlsx: 'XLS', ods: 'XLS', ppt: 'PPT', pptx: 'PPT' }[ext];
+        if (t) { d.tipo = t; extra += ` Etiqueta «${t}».`; }
+      }
+    }
+    markDirty(); render();
+    banner('ok', `Archivo subido a GitHub: ${path}.${extra} Recuerda pulsar «Guardar en GitHub» para que la web lo use.`);
+  }
+
+  function handleUploadClick(btn) {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = btn.dataset.accept || '';
+    input.addEventListener('change', async () => {
+      const file = input.files && input.files[0]; if (!file) return;
+      const label = btn.textContent; btn.disabled = true; btn.textContent = 'Subiendo…';
+      try {
+        const path = await uploadAsset(file, btn.dataset.folder);
+        if (path) applyUpload(btn.dataset.target, path, file);
+      } catch (e) {
+        console.error('Error al subir el archivo:', e);
+        banner('error', 'No se ha podido subir el archivo.', [e.local ? e.message : ghErrorText(e)]);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } finally { btn.disabled = false; btn.textContent = label; }
+    });
+    input.click();
+  }
+
+  // ---------- copia local ----------
   function download() {
     if (!model) return;
     const { errors, warnings } = validate();
@@ -543,18 +844,26 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    if (warnings.length && !confirm('Avisos:\n\n· ' + warnings.join('\n· ') + '\n\n¿Descargar igualmente?')) return;
     const blob = new Blob([JSON.stringify(exportData(), null, 2) + '\n'], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'temporada.json';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    markClean();
-    banner('ok', 'Descargado «temporada.json». Súbelo a la carpeta data/ del servidor sustituyendo el anterior.', warnings);
+    banner('ok', 'Copia descargada («temporada.json»). Esto no publica nada: para actualizar la web pulsa «Guardar en GitHub».', warnings);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  $('btnSave').addEventListener('click', requestSave);
+  $('saveConfirm').addEventListener('click', confirmSave);
+  $('saveCancel').addEventListener('click', closeSave);
+  $('btnConnect').addEventListener('click', () => openConnect());
+  $('ghSaveToken').addEventListener('click', testAndSaveToken);
+  $('ghCancel').addEventListener('click', closeConnect);
+  $('ghForget').addEventListener('click', () => { store.clear(); updateConnectButton(); $('ghToken').value = ''; modalMsg('info', 'Token olvidado en este navegador.'); });
+  $('ghToken').addEventListener('keydown', e => { if (e.key === 'Enter') testAndSaveToken(); });
+  $('saveMsg').addEventListener('keydown', e => { if (e.key === 'Enter') confirmSave(); });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') { closeConnect(); closeSave(); } });
   $('btnDownload').addEventListener('click', download);
   ['btnOpen', 'btnOpen2'].forEach(id => $(id).addEventListener('click', () => $('fileInput').click()));
   $('fileInput').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
@@ -562,10 +871,11 @@
   window.addEventListener('drop', e => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
   window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
+  updateConnectButton();
   autoLoad();
 
   // Para pruebas automáticas
-  window.__editor = { exportData, validate, getModel: () => model };
+  window.__editor = { exportData, validate, getModel: () => model, uploadAsset, applyUpload, getState: () => ({ ghSha, source, dirty }) };
 })();
 </script>
 </body>
