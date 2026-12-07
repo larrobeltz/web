@@ -6,8 +6,8 @@ Bienvenido/a al repositorio oficial de la página web de **Larrobeltz Saskibaloi
 
 ## 💡 CÓMO ACTUALIZAR LA WEB CADA TEMPORADA
 
-Toda la información dinámica de cada temporada se encuentra en el fichero JSON "temporada.json". El resto de texto estático se encuentra en el fichero index.html. La actualización del fichero "temporada.json" se puede hacer de dos formas:
-- Forma automática mediante editor.html.
+Toda la información dinámica de cada temporada se encuentra en el fichero JSON *temporada.json*. El resto de texto estático se encuentra en el fichero index.html. La actualización del fichero "temporada.json" se puede hacer de dos formas:
+- Forma automática mediante editor.html (http://larrobeltz.github.io/web/editor.html) (RECOMENDADO).
 - Forma manual editando directamente el fichero JSON.
 
 ## FORMA FÁCIL Y AUTOMÁTICA: EL EDITOR VISUAL (editor.html)
