@@ -1,31 +1,6 @@
 # 🏀 Larrobeltz Saskibaloi Taldea — Web Oficial
 
-Bienvenido/a al repositorio oficial de la página web de **Larrobeltz Saskibaloi Taldea**, el club de baloncesto de Alonsotegi (Bizkaia). Este proyecto es una web estática, moderna, *responsive* y bilingüe (Castellano / Euskera) diseñada para dar a conocer la historia, los valores, los equipos, los horarios y la información del club.
-
----
-
-## 🌟 Características Principales
-
-* **Design & UX:** Estilo oscuro (*Dark Mode*) deportivo, limpio e impactante.
-* **100% Responsive:** Adaptado para móviles, tablets y ordenadores.
-* **Bilingüe (ES / EU):** Selector de idioma estático superior para cambiar al instante entre castellano y euskera.
-* **Estructura Completa:**
-  * **Inicio / Hero:** Presentación del club y llamados a la acción.
-  * **Valores:** Identidad, compromiso social y deportivo.
-  * **Historia:** Reseña histórica desde la fundación del club en 2009.
-  * **Equipos y Cuerpo Técnico:** Información sobre las categorías (Eskola, Premini, Infantil A, Infantil B, Junior).
-  * **Horarios:** Cuadrante completo de entrenamientos.
-  * **Cuotas:** Información sobre las matrículas para la temporada.
-  * **Contacto y Mapa:** Formulario de contacto y ubicación interactiva del Frontón Municipal de Alonsotegi.
-
----
-
-## 🛠️ Tecnologías Utilizadas
-
-* **HTML5** semántico.
-* **Tailwind CSS** (vía CDN) para un diseño moderno y ágil.
-* **JavaScript Vanilla** para la gestión bilingüe y la interactividad.
-* **GitHub Pages** para el alojamiento web estático.
+Bienvenido/a al repositorio oficial de la página web de **Larrobeltz Saskibaloi Taldea**, el club de baloncesto de Alonsotegi (Bizkaia). Este proyecto es una web estática, moderna, *responsive* y bilingüe (Castellano / Euskera) diseñada para dar a conocer la historia, los valores, los equipos, los horarios y toda la información del club.
 
 ---
 
@@ -64,3 +39,28 @@ cargar uno.
 
 ## FORMA MANUAL: EDITAR JSON
 Si lo prefieres, también se puede editar a mano directamente el fichero JSON temporada.json ubicado en https://github.com/larrobeltz/web/data/
+
+## 🌟 Características principales de la página
+
+* **Design & UX:** Estilo oscuro (*Dark Mode*) deportivo, limpio e impactante.
+* **100% Responsive:** Adaptado para móviles, tablets y ordenadores.
+* **Bilingüe (ES / EU):** Selector de idioma estático superior para cambiar al instante entre castellano y euskera.
+* **Estructura Completa:**
+  * **Inicio / Hero:** Presentación del club y llamados a la acción.
+  * **Valores:** Identidad, compromiso social y deportivo.
+  * **Historia:** Reseña histórica desde la fundación del club en 2009.
+  * **Equipos y Cuerpo Técnico:** Información sobre las categorías (Eskola, Premini, Infantil A, Infantil B, Junior).
+  * **Horarios:** Cuadrante completo de entrenamientos.
+  * **Cuotas:** Información sobre las matrículas para la temporada.
+  * **Contacto y Mapa:** Formulario de contacto y ubicación interactiva del Frontón Municipal de Alonsotegi.
+  * **Tienda:** Acceso a la tienda del club para poder comprar ropa, merchandising, etc.
+---
+
+## 🛠️ Tecnologías utilizadas
+
+* **HTML5** semántico.
+* **Tailwind CSS** (vía CDN) para un diseño moderno y ágil.
+* **JavaScript Vanilla** para la gestión bilingüe y la interactividad.
+* **GitHub Pages** para el alojamiento web estático.
+
+---
