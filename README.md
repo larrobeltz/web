@@ -34,42 +34,31 @@ Bienvenido/a al repositorio oficial de la página web de **Larrobeltz Saskibaloi
 Solo hay que editar el fichero "temporada.json" (con el Bloc de notas, VS Code, etc.).
 No hace falta tocar index.html. Guarda el fichero, súbelo al hosting y recarga la web.
 
-## FORMA FÁCIL: EL EDITOR VISUAL (editor.html)
+## FORMA FÁCIL Y AUTOMÁTICA: EL EDITOR VISUAL (editor.html)
 
-Abre editor.html en el navegador (misma carpeta que index.html), edita los datos en formularios y pulsa
-"Descargar temporada.json". Después sube ese fichero a la carpeta "data" del servidor sustituyendo el anterior.
-Si la página no carga el JSON sola (por abrirla con doble clic), usa "Abrir fichero…" y elige temporada.json.
-Lo que sigue explica cómo editar el JSON a mano, por si prefieres hacerlo así.
+Abre editor.html en el navegador (la misma web, en la raíz del repositorio), edita los datos en formularios
+y pulsa "Guardar en GitHub". El editor guarda directamente data/temporada.json en el repositorio
+larrobeltz/web (rama main) y la web se actualiza sola en 1-2 minutos. No hay que descargar ni subir nada.
 
-## QUÉ CONTIENE
-temporada   -> texto "2026 / 2027" que sale en el subtítulo de Cuotas.
-equipos     -> sección Equipos (nombre, categoría, entrenadores, descripción, objetivos).
-horarios    -> sección Horarios. También genera el horario que aparece en la ficha de cada equipo.
-cuotas      -> tarjetas de precios y el descuento familiar.
-documentos  -> tarjetas de descarga (el fichero va en la carpeta "docs").
+Para poder editar contenido el editor pide un "token" de GitHub.
 
-## TEXTOS EN CASTELLANO Y EUSKERA
+Si nunca se ha generado un token habrá que seguir los siguientes pasos.
+  1. Con la cuenta del club, abre https://github.com/settings/personal-access-tokens/new
+  2. Token name: Editor web Larrobeltz. Expiration: la que prefieras (hay que renovarlo al caducar).
+  3. Repository access: "Only select repositories" > larrobeltz/web.
+  4. Permissions > "Add permissions" > marcar "Contents" y, en la lista, cambiar su acceso de
+     "Read-only" a "Read and write".
+  5. Generate token, copiarlo (empieza por github_pat_) y pegarlo en el editor ("Conectar con GitHub").
+El token es una llave de escritura del repositorio: no se comparte. Si caduca o se pierde, se crea otro.
 
-Cuando un texto cambia según el idioma se escribe así:   { "es": "Hola", "eu": "Kaixo" }
-Si el texto es igual en los dos idiomas (o solo existe en castellano) basta con escribirlo normal:  "Hola"
+Logos y documentos: en las pestañas Patrocinadores y Documentos hay botones "Subir logo..." y
+"Subir un archivo..." que guardan la imagen en img/patrocinadores/ y el documento en docs/ del repositorio.
 
-## TAREAS FRECUENTES
+Cada guardado queda en el historial de GitHub (pestaña Commits), desde donde se puede deshacer.
+Si el editor avisa de que el fichero ha cambiado en GitHub, no se ha guardado nada para no pisar
+cambios: usa "Descargar copia", recarga la página y repite los cambios.
+"Descargar copia" baja un temporada.json a tu ordenador, sin publicar nada. "Abrir fichero..." permite
+cargar uno.
 
-Cambiar un precio ...... busca "precio" dentro de "cuotas" y cambia el valor, p. ej. "75 €".
-Cambiar un horario ..... en "horarios", cambia la hora del día. Para quitar un día, borra esa línea
-                         (si el día no aparece, la tabla muestra "—").
-Añadir un equipo ....... 1) copia un bloque completo de "equipos" y cámbiale el "id" (sin espacios ni tildes,
-                         p. ej. "mini") y el resto de datos; 2) añade su línea en "horarios" con el mismo "id"
-                         en el campo "equipo".
-Quitar un equipo ....... borra su bloque en "equipos" y su línea en "horarios".
-Añadir un documento .... sube el fichero a la carpeta "docs", copia un bloque de "documentos" y cambia
-                         título, descripción y "archivo" (p. ej. "docs/nuevo.pdf").
-Cambiar de temporada ... actualiza "temporada" y revisa precios, horarios y entrenadores.
-
-## REGLAS DEL FORMATO JSON (para que no se rompa)
-
-- Los textos van siempre entre comillas dobles "así".
-- Entre un elemento y el siguiente va una coma, pero NO después del último.
-- No borres llaves { } ni corchetes [ ].
-- Antes de subirlo, pega el contenido en https://jsonlint.com para comprobar que es válido.
-- Si algo falla, la web muestra "No se ha podido cargar esta información" en la sección afectada.
+## FORMA MANUAL: EDITAR JSON
+Si lo prefieres, también se puede editar a mano directamente el fichero JSON temporada.json ubicado en https://github.com/larrobeltz/web/data/
