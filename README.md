@@ -6,8 +6,7 @@ Bienvenido/a al repositorio oficial de la página web de **Larrobeltz Saskibaloi
 
 ## 💡 CÓMO ACTUALIZAR LA WEB CADA TEMPORADA
 
-Solo hay que editar el fichero "temporada.json" (con el Bloc de notas, VS Code, etc.).
-No hace falta tocar index.html. Guarda el fichero, súbelo al hosting y recarga la web. Para editar el fichero "temporada.json" se puede hacer de dos formas: 
+Toda la información dinámica de cada temporada se encuentra en el fichero JSON "temporada.json". El resto de texto estático se encuentra en el fichero index.html. La actualización del fichero "temporada.json" se puede hacer de dos formas:
 - Forma automática mediante editor.html.
 - Forma manual editando directamente el fichero JSON.
 
